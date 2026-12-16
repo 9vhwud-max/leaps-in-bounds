@@ -55,6 +55,89 @@ The form of the K3(9,2) <= 219 code (Östergård and Hämäläinen's Theorem 13)
 - `TernaryCoveringShellCG.lean`: for every constant of lengths 5 to 14, the sphere-covering bound where it is the best of these, and otherwise a two-round Chvátal–Gomory shell-convolution bound, each checked by `decide`. All fall below the literature records.
 - The records for the other constants come from counting arguments (Habsieger, Haas, the improved sphere-covering bound) that could be formalized, from exhaustive searches (Kéri and Östergård), or from semidefinite programming (Gijswijt and Polak 2025, solved numerically, so a rigorous version would need exact dual solutions). Hashimoto's preprint (`hashimoto-2026-covering-codes`) claims K3(9,2) >= 133, K3(10,4) >= 19 and K3(12,3) >= 283, and exact versions of Gijswijt and Polak's bounds, from exact rational SDP dual certificates (doi:10.5281/zenodo.24867132) that haven't been checked here.
 
+## Empty two-coordinate cells at radius three
+
+For an 11-row search at length 7, pick one symbol in each of two
+columns. If their row sets are disjoint and have total size at most
+7, relabel the cell as 00. Covering that slice requires a cover of
+the five remaining coordinates by at most seven radius-two balls,
+with the other rows contributing radius-one balls.
+
+Enlarge some balls to give exactly seven large slots. Normalise a
+closest pair, allowing distance zero. After each large centre, order
+only coordinates with identical histories. Branch on the 11 ways to
+cover the first remaining hole by a small ball. Even when the slice
+is covered early, unused slots need all possible tails. Restoring the
+two columns allows any subset of the seven slots to stay large.
+The 01, 02, 10 and 20 slices give two independent two-colouring
+tests. Only 30 lifts survived them in this traversal, all failing
+direct coverage.
+
+If there is no such cell, make a graph on partitions of the rows
+into three parts. Join two partitions when every disjoint pair of
+parts has size sum at least 8. Fixing one column of the first shape
+present leaves 2,874 seven-cliques. Each misses at least 198 words.
+
+[Reduction and replay instructions](https://github.com/cyanseek/ternary-covering-code-7-3/blob/0786d9b35a1a9e6f6f5f53480ad2c765ddcb1f20/docs/EMPTY_CELL_SEARCH.md)
+and [C++20 search](https://github.com/cyanseek/ternary-covering-code-7-3/blob/0786d9b35a1a9e6f6f5f53480ad2c765ddcb1f20/src/empty_cell_search.cpp).
+The search took about half a minute on one core. These counts come
+from a computational search outside the Lean checker.
+
+The same reduction can minimise uncovered words. With a budget
+of six, project on a small empty cell if its size sum is at most
+six or it contains at most three misses. Otherwise every small
+empty cell needs four of the six misses. Any two must intersect,
+so the symbols they specify on a shared column must agree. This
+prunes the partition search.
+
+On lifting, each suffix gives a three-by-three square of prefixes.
+A row at suffix distance two covers a cross, one at distance three
+a singleton. Optimising the remaining prefixes separately on each
+square bounds the total loss from below. Only 112 lifts survived,
+all missing six words and falling into four isometry classes.
+[Search and checks](https://github.com/cyanseek/ternary-covering-code-7-3/blob/02061517c85eed747f9071a21f85aeeb031790ed/docs/GLOBAL_PLATEAU.md)
+(`make replay-global-plateau`, a few minutes on one core).
+
+## Erasing one coordinate at radius two
+
+For 16 rows of length six, erase a coordinate containing a least
+frequent symbol, say 0. Its class A has size 2 to 5 by volume and
+averaging. On the 0 slice the suffixes of A give radius-two balls
+and those of the remaining rows B give radius-one balls. Keep B
+as a multiset. Each target suffix with no centre within distance
+one needs two members of B at distance two, ultimately with
+different first symbols. Checking the count before assigning any
+symbols leaves 196 mixed classes up to suffix isometry. In 195
+there is a triangle of forced inequalities. In the other, three
+pairs force a triple to be monochromatic when it needs both
+colours. [Search and checks](https://github.com/cyanseek/ternary-covering-code-6-2/blob/9e72582d0d008381bef25500918ddf0fddbaae0f/docs/SLICE_SEARCH.md)
+(`make replay-slices`, about a minute on one core).
+
+## Changing one prefix symbol in a mixed-radius cover
+
+To test whether a suffix cover extends, assign each prefix symbol a
+set of rows. Changing the chosen symbol to either alternative shrinks
+the balls on its set by one and enlarges those on the alternative
+set by one. Try all splits of the complement that allow both changes.
+The chosen sets must also have the prescribed row sums. For a surviving
+tuple, restore whole columns, testing all combinations of changes.
+
+For 11 rows at length 10 and radius 5, a choice on four columns with
+no triple hit needs at least four double hits. Of 1,871 six-coordinate
+suffixes (including free last words), lowering any subset of the
+smaller radii left 2,662 profiles, none with compatible row sums.
+Deleting one column at a time now forces at least seven doubles on
+five columns without a triple, since each double survives three
+deletions. This step matters: some large balls on five coordinates
+can shrink. At seven doubles the split test left 1,056 tuples, all
+failing restoration. The two restrictions prune a search on partitions
+of the rows. It found no cover. The same approach with a four-column
+prefix excluded 13 rows at length 9 and radius 4.
+
+[Search and controls](https://github.com/cyanseek/leaps-in-bounds/tree/2e87fc5074d17fa6fdc4b62ab27354f3a1fab356/replay/mixed-radius)
+(C++20, `python3 replay.py`, about 11 minutes on one core with GCC 13.3
+and native optimisation). These are finite searches outside Lean.
+
 ## Prefix counts for the five-match football pool
 
 For a putative 26-word cover, let a prefix of length m have count a(x).
